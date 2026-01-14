@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from prompts import system_prompt
-from call_function import available_functions
+from call_function import available_functions, call_function
 
 
 def main():
@@ -47,8 +47,26 @@ def main():
         print("Response:")
         print(response.text)
     else:
+        function_results = []
         for function_call in response.function_calls:
-            print(f'Calling function: {function_call.name}({function_call.args})')
+            function_call_result = call_function(function_call, verbose=args.verbose)
+
+            if not function_call_result.parts:
+                raise RuntimeError("Function call return no parts")
+            
+            part = function_call_result.parts[0]
+            func_response = part.function_response
+
+            if func_response is None:
+                raise RuntimeError("Function call returned no function_response")
+
+            if func_response.response is None:
+                raise RuntimeError("Function call returned no response payload")
+
+            function_results.append(part)
+
+            if args.verbose:
+                print(f"-> {func_response.response}")
 
 
 if __name__ == "__main__":
